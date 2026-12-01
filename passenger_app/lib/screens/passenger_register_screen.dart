@@ -63,15 +63,8 @@ class _PassengerRegisterScreenState
         ),
       );
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(
-            role: 'commuter',
-            roleTitle: 'Passenger',
-          ),
-        ),
-      );
+      // Return to the existing Login screen.
+      Navigator.pop(context);
     } catch (error) {
       if (!mounted) return;
 
@@ -103,12 +96,24 @@ class _PassengerRegisterScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF8),
+
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: const Color(0xFFF7FAF8),
         foregroundColor: darkGreen,
         elevation: 0,
         title: const Text('Passenger Registration'),
+        leading: IconButton(
+          tooltip: 'Go back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _isLoading
+              ? null
+              : () {
+                  Navigator.pop(context);
+                },
+        ),
       ),
+
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -148,7 +153,9 @@ class _PassengerRegisterScreenState
 
                     const Text(
                       'Full name',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 8),
 
@@ -172,7 +179,9 @@ class _PassengerRegisterScreenState
 
                     const Text(
                       'Phone number',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 8),
 
@@ -204,7 +213,9 @@ class _PassengerRegisterScreenState
 
                     const Text(
                       'Password',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 8),
 
@@ -242,7 +253,9 @@ class _PassengerRegisterScreenState
 
                     const Text(
                       'Confirm password',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 8),
 

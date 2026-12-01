@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import 'login_screen.dart';
+import 'package:passenger_app/screens/login_screen.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
@@ -8,7 +8,7 @@ class RoleSelectionScreen extends StatelessWidget {
   static const Color darkGreen = Color(0xFF17554A);
   static const Color lightGreen = Color(0xFFEAF3EF);
 
-  final List<Map<String, String>> roles = const [
+  static const List<Map<String, String>> roles = [
     {
       'title': 'Driver',
       'description': 'Manage your vehicle and trips.',
@@ -50,8 +50,26 @@ class RoleSelectionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final canGoBack = Navigator.of(context).canPop();
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF8),
+
+      appBar: canGoBack
+          ? AppBar(
+              backgroundColor: const Color(0xFFF7FAF8),
+              foregroundColor: darkGreen,
+              elevation: 0,
+              leading: IconButton(
+                tooltip: 'Go back',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
+            )
+          : null,
+
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -66,7 +84,9 @@ class RoleSelectionScreen extends StatelessWidget {
                     color: darkGreen,
                     size: 42,
                   ),
+
                   const SizedBox(height: 20),
+
                   const Text(
                     'Welcome to trotro',
                     style: TextStyle(
@@ -75,7 +95,9 @@ class RoleSelectionScreen extends StatelessWidget {
                       color: darkGreen,
                     ),
                   ),
+
                   const SizedBox(height: 8),
+
                   const Text(
                     'Choose your role to continue.',
                     style: TextStyle(
@@ -83,6 +105,7 @@ class RoleSelectionScreen extends StatelessWidget {
                       color: Colors.black54,
                     ),
                   ),
+
                   const SizedBox(height: 28),
 
                   ...roles.map((item) {
@@ -90,19 +113,24 @@ class RoleSelectionScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 14),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(18),
+
                         onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => LoginScreen(
-                                role: item['role']!,
-                                roleTitle: item['title']!,
-                              ),
+                              builder: (context) {
+                                return LoginScreen(
+                                  role: item['role']!,
+                                  roleTitle: item['title']!,
+                                );
+                              },
                             ),
                           );
                         },
+
                         child: Container(
                           padding: const EdgeInsets.all(20),
+
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(18),
@@ -110,22 +138,27 @@ class RoleSelectionScreen extends StatelessWidget {
                               color: const Color(0xFFDCE8E1),
                             ),
                           ),
+
                           child: Row(
                             children: [
                               Container(
                                 width: 52,
                                 height: 52,
+
                                 decoration: BoxDecoration(
                                   color: lightGreen,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
+
                                 child: Icon(
                                   _getIcon(item['icon']!),
                                   color: darkGreen,
                                   size: 27,
                                 ),
                               ),
+
                               const SizedBox(width: 16),
+
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment:
@@ -138,7 +171,9 @@ class RoleSelectionScreen extends StatelessWidget {
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
+
                                     const SizedBox(height: 5),
+
                                     Text(
                                       item['description']!,
                                       style: const TextStyle(
@@ -149,6 +184,7 @@ class RoleSelectionScreen extends StatelessWidget {
                                   ],
                                 ),
                               ),
+
                               const Icon(
                                 Icons.arrow_forward_ios,
                                 size: 16,

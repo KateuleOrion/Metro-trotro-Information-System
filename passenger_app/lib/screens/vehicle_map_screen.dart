@@ -15,8 +15,6 @@ class VehicleMapScreen extends StatefulWidget {
 }
 
 class _VehicleMapScreenState extends State<VehicleMapScreen> {
-  // Android emulator address for a backend running on your computer.
-  // For a physical phone, replace this with your computer's local IPv4 address.
   static const String baseUrl = 'http://10.0.2.2:8000';
 
   final MapController _mapController = MapController();
@@ -33,7 +31,6 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
 
     _loadVehicles();
 
-    // Refresh vehicle positions every 20 seconds.
     _refreshTimer = Timer.periodic(
       const Duration(seconds: 20),
       (_) => _loadVehicles(),
@@ -92,12 +89,16 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
     return double.tryParse(value?.toString() ?? '') ?? 0;
   }
 
+  bool _isSimulated(Map<String, dynamic> vehicle) {
+    return vehicle['is_simulated'] == true;
+  }
+
   String _directionLabel(String? direction) {
     switch (direction) {
       case 'approaching':
         return 'Approaching destination';
       case 'moving_away':
-        return 'Moving away from destination';
+        return 'Returning along demonstration route';
       case 'stopped':
         return 'Stopped';
       case 'arrived':
@@ -128,6 +129,8 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
 
   void _showVehicleDetails(Map<String, dynamic> vehicle) {
     final bool stale = vehicle['stale'] == true;
+    final bool simulated = _isSimulated(vehicle);
+
     final distance = vehicle['distance_km'];
     final eta = vehicle['eta_minutes'];
     final speed = vehicle['speed_kmh'];
@@ -150,16 +153,50 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                vehicle['registration_number']?.toString() ??
-                    'Unknown vehicle',
-                style: Theme.of(context).textTheme.titleLarge,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      vehicle['registration_number']?.toString() ??
+                          'Unknown vehicle',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  if (simulated)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'DEMO',
+                        style: TextStyle(
+                          color: Colors.deepOrange,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 8),
               Text('Route: ${vehicle['route_name'] ?? 'Unknown'}'),
               Text('Destination: ${vehicle['destination'] ?? 'Unknown'}'),
               const Divider(height: 24),
-
+              Text(
+                simulated
+                    ? 'Demonstration vehicle position'
+                    : 'Actual GPS position',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: simulated ? Colors.deepOrange : Colors.green,
+                ),
+              ),
+              const SizedBox(height: 8),
               Text(
                 stale
                     ? 'No recent signal'
@@ -169,27 +206,34 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
                   color: stale ? Colors.grey : _vehicleColor(vehicle),
                 ),
               ),
-
               const SizedBox(height: 8),
-
               Text(
                 'Distance to destination: '
                 '${distance == null ? 'Unavailable' : '${_number(distance).toStringAsFixed(2)} km'}',
               ),
-
               Text(
                 'Estimated arrival: '
                 '${eta == null ? 'Unavailable' : '$eta minutes'}',
               ),
-
               Text(
-                'Reported speed: '
+                'Speed: '
                 '${speed == null ? 'Unavailable' : '${_number(speed).toStringAsFixed(1)} km/h'}',
               ),
-
-              Text('Last reported: $recordedTime'),
-
-              if (stale)
+              Text('Last updated: $recordedTime'),
+              if (simulated)
+                const Padding(
+                  padding: EdgeInsets.only(top: 12),
+                  child: Text(
+                    'This is a simulated position used to demonstrate '
+                    'the vehicle tracking system. It is not the vehicle\'s '
+                    'actual GPS location.',
+                    style: TextStyle(
+                      color: Colors.deepOrange,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              if (stale && !simulated)
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: Text(
@@ -212,16 +256,41 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
         _number(vehicle['longitude']),
       );
 
+      final simulated = _isSimulated(vehicle);
+
       return Marker(
         point: point,
-        width: 55,
-        height: 55,
+        width: 65,
+        height: 65,
         child: GestureDetector(
           onTap: () => _showVehicleDetails(vehicle),
-          child: Icon(
-            Icons.directions_bus,
-            color: _vehicleColor(vehicle),
-            size: 38,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              Icon(
+                Icons.directions_bus,
+                color: _vehicleColor(vehicle),
+                size: 38,
+              ),
+              if (simulated)
+                Positioned(
+                  top: -3,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      color: Colors.orange,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.play_arrow,
+                      color: Colors.white,
+                      size: 11,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       );
@@ -232,6 +301,14 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: 'Go back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
         title: const Text('Live Vehicle Tracking'),
         actions: [
           IconButton(
@@ -246,10 +323,10 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
           FlutterMap(
             mapController: _mapController,
             options: const MapOptions(
-              initialCenter: LatLng(7.9465, -1.0232),
-              initialZoom: 6.5,
-              minZoom: 5,
-              maxZoom: 18,
+            initialCenter: LatLng(5.61, -0.20),
+            initialZoom: 10,
+            minZoom: 8,
+            maxZoom: 18,
             ),
             children: [
               TileLayer(
@@ -262,8 +339,6 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
               ),
             ],
           ),
-
-          // OpenStreetMap attribution.
           Positioned(
             bottom: 5,
             left: 5,
@@ -276,12 +351,10 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
               ),
             ),
           ),
-
           if (_loading)
             const Center(
               child: CircularProgressIndicator(),
             ),
-
           if (_error != null)
             Positioned(
               top: 12,
@@ -298,21 +371,43 @@ class _VehicleMapScreenState extends State<VehicleMapScreen> {
                 ),
               ),
             ),
-
           Positioned(
             top: 12,
             right: 12,
             child: Card(
               child: Padding(
                 padding: const EdgeInsets.all(10),
-                child: Text(
-                  '${_vehicles.length} vehicles on map',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${_vehicles.length} vehicles on map',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.play_circle,
+                          color: Colors.orange,
+                          size: 15,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Demo positions',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-
           if (_lastFetched != null)
             Positioned(
               bottom: 35,
